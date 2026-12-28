@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { ArrowLeftIcon } from "@/components/icons/arrow-left-icon";
-import { ResetIcon } from "@/components/icons/reset-icon";
+import { ArrowLeftIcon, ResetIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
 
 import { createEstimate } from "../api/create-estimate";

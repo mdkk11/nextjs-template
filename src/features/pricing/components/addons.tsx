@@ -1,7 +1,4 @@
-import { ChartIcon } from "@/components/icons/chart-icon";
-import { CheckIcon } from "@/components/icons/check-icon";
-import { HeadphonesIcon } from "@/components/icons/headphones-icon";
-import { ScrollTextIcon } from "@/components/icons/scroll-text-icon";
+import { ChartIcon, CheckIcon, HeadphonesIcon, ScrollTextIcon } from "@/components/icons/icons";
 
 import type { PricingConfiguration } from "../model/configuration";
 import { addonIds, plans, type AddonId, type AddonOffer } from "../model/plans";

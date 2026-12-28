@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import { HardDriveIcon } from "@/components/icons/hard-drive-icon";
-import { MinusIcon } from "@/components/icons/minus-icon";
-import { PlusIcon } from "@/components/icons/plus-icon";
-import { UsersIcon } from "@/components/icons/users-icon";
+import { HardDriveIcon, MinusIcon, PlusIcon, UsersIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
 import { Input } from "@/components/ui/input/input";
 

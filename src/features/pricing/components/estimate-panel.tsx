@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { ArrowRightIcon } from "@/components/icons/arrow-right-icon";
+import { ArrowRightIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
 import { Dialog } from "@/components/ui/dialog/dialog";
 

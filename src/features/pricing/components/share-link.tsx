@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { LinkIcon } from "@/components/icons/link-icon";
+import { LinkIcon } from "@/components/icons/icons";
 import { Button } from "@/components/ui/button/button";
 
 export function ShareLink({

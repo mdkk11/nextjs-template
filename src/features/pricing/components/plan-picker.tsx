@@ -1,4 +1,4 @@
-import { CheckIcon } from "@/components/icons/check-icon";
+import { CheckIcon } from "@/components/icons/icons";
 import { cn } from "@/lib/cn";
 
 import type { PricingConfiguration } from "../model/configuration";
