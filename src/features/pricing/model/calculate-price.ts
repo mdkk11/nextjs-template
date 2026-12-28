@@ -1,6 +1,13 @@
 import type { PricingConfiguration } from "./configuration";
-import { plans, storageStepCents, storageStepGb, yearlyDiscountPercent } from "./plans";
-import { CentsSchema } from "./units";
+import { billingTerms, plans, storageStepCents, storageStepGb, type Billing } from "./plans";
+import { CentsSchema, type Cents } from "./units";
+
+export function billingTotals(monthlyCents: Cents, billing: Billing) {
+  const { months, discountPercent } = billingTerms[billing];
+  const subtotalCents = monthlyCents * months;
+  const discountCents = Math.round((subtotalCents * discountPercent) / 100);
+  return { discountCents, totalCents: subtotalCents - discountCents };
+}
 
 export function calculatePrice(config: PricingConfiguration) {
   const plan = plans[config.plan];
@@ -16,13 +23,15 @@ export function calculatePrice(config: PricingConfiguration) {
     }, 0),
   );
   const monthlyCents = CentsSchema.parse(seatsCents + storageCents + addonsCents);
-  const yearly = config.billing === "yearly";
-  const subtotal = monthlyCents * (yearly ? 12 : 1);
-  const discountCents = CentsSchema.parse(
-    yearly ? Math.round((subtotal * yearlyDiscountPercent) / 100) : 0,
-  );
-  const totalCents = CentsSchema.parse(subtotal - discountCents);
-  return { seatsCents, storageCents, addonsCents, monthlyCents, discountCents, totalCents };
+  const totals = billingTotals(monthlyCents, config.billing);
+  return {
+    seatsCents,
+    storageCents,
+    addonsCents,
+    monthlyCents,
+    discountCents: CentsSchema.parse(totals.discountCents),
+    totalCents: CentsSchema.parse(totals.totalCents),
+  };
 }
 
 export type PriceEstimate = ReturnType<typeof calculatePrice>;

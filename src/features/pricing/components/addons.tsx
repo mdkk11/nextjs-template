@@ -4,8 +4,18 @@ import { HeadphonesIcon } from "@/components/icons/headphones-icon";
 import { ScrollTextIcon } from "@/components/icons/scroll-text-icon";
 
 import type { PricingConfiguration } from "../model/configuration";
-import { addonIds, plans, type AddonId } from "../model/plans";
+import { addonIds, plans, type AddonId, type AddonOffer } from "../model/plans";
 import { monthlyRate } from "./format";
+
+const offerStatus = {
+  included: (
+    <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
+      <CheckIcon size={15} />
+      Included
+    </span>
+  ),
+  unavailable: <span className="text-xs text-muted-foreground">Unavailable</span>,
+} satisfies Record<Exclude<AddonOffer["kind"], "paid">, React.ReactNode>;
 
 const options = {
   analytics: { label: "Analytics", Icon: ChartIcon },
@@ -53,14 +63,7 @@ export function Addons({
               ) : (
                 <div className={row}>
                   {title}
-                  {offer.kind === "included" ? (
-                    <span className="flex items-center gap-1 text-xs font-medium text-emerald-700">
-                      <CheckIcon size={15} />
-                      Included
-                    </span>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Unavailable</span>
-                  )}
+                  {offerStatus[offer.kind]}
                 </div>
               )}
             </li>

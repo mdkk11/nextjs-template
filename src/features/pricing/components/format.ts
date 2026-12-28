@@ -1,6 +1,10 @@
-import type { PricingConfiguration } from "../model/configuration";
-import { yearlyDiscountPercent } from "../model/plans";
+import { billingTerms, type Billing } from "../model/plans";
 import type { Cents } from "../model/units";
+
+export const billingLabels = {
+  monthly: { option: "Monthly", period: "month", adjective: "Monthly" },
+  yearly: { option: "Yearly", period: "year", adjective: "Annual" },
+} satisfies Record<Billing, { option: string; period: string; adjective: string }>;
 
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -13,6 +17,6 @@ export function money(cents: number) {
 }
 
 // Display only. An annual invoice is rounded once on the entire subtotal.
-export function monthlyRate(cents: Cents, billing: PricingConfiguration["billing"]) {
-  return money(billing === "yearly" ? (cents * (100 - yearlyDiscountPercent)) / 100 : cents);
+export function monthlyRate(cents: Cents, billing: Billing) {
+  return money((cents * (100 - billingTerms[billing].discountPercent)) / 100);
 }

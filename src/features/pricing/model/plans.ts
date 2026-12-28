@@ -12,7 +12,7 @@ export const addonIds = ["analytics", "support", "audit"] as const;
 export type PlanId = (typeof planIds)[number];
 export type AddonId = (typeof addonIds)[number];
 
-type AddonOffer =
+export type AddonOffer =
   | { kind: "unavailable" }
   | { kind: "included" }
   | { kind: "paid"; monthlyCents: Cents };
@@ -27,7 +27,12 @@ type PlanDefinition = {
 
 export const storageStepGb = StorageGbSchema.parse(100);
 export const storageStepCents = CentsSchema.parse(500);
-export const yearlyDiscountPercent = 20;
+export const billingIds = ["monthly", "yearly"] as const;
+export type Billing = (typeof billingIds)[number];
+export const billingTerms = {
+  monthly: { months: 1, discountPercent: 0 },
+  yearly: { months: 12, discountPercent: 20 },
+} satisfies Record<Billing, { months: number; discountPercent: number }>;
 
 const unavailable = { kind: "unavailable" } as const;
 const included = { kind: "included" } as const;

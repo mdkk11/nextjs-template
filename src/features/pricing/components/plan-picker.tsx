@@ -2,8 +2,8 @@ import { CheckIcon } from "@/components/icons/check-icon";
 import { cn } from "@/lib/cn";
 
 import type { PricingConfiguration } from "../model/configuration";
-import { planIds, plans, yearlyDiscountPercent, type PlanId } from "../model/plans";
-import { monthlyRate } from "./format";
+import { billingIds, billingTerms, planIds, plans, type PlanId } from "../model/plans";
+import { billingLabels, monthlyRate } from "./format";
 
 const layers = { starter: 1, pro: 2, business: 3 } satisfies Record<PlanId, number>;
 
@@ -54,7 +54,7 @@ export function PlanPicker({ config, onPlanChange, onBillingChange }: Props) {
           aria-label="Billing cycle"
           className="flex rounded-xl bg-slate-200/70 p-1 text-sm font-medium"
         >
-          {(["monthly", "yearly"] as const).map((value) => (
+          {billingIds.map((value) => (
             <button
               type="button"
               key={value}
@@ -62,15 +62,11 @@ export function PlanPicker({ config, onPlanChange, onBillingChange }: Props) {
               aria-pressed={config.billing === value}
               onClick={() => onBillingChange(value)}
             >
-              {value === "monthly" ? (
-                "Monthly"
-              ) : (
-                <>
-                  Yearly{" "}
-                  <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
-                    Save {yearlyDiscountPercent}%
-                  </span>
-                </>
+              {billingLabels[value].option}
+              {billingTerms[value].discountPercent > 0 && (
+                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">
+                  Save {billingTerms[value].discountPercent}%
+                </span>
               )}
             </button>
           ))}

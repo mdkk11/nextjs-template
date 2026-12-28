@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { addonIds, planIds, plans, storageStepGb, type PlanId } from "./plans";
+import { addonIds, billingIds, planIds, plans, storageStepGb, type PlanId } from "./plans";
 import { SeatCountSchema, StorageGbSchema } from "./units";
 
 export const PlanSchema = z.enum(planIds);
-export const BillingSchema = z.enum(["monthly", "yearly"]);
+export const BillingSchema = z.enum(billingIds);
 export const AddonSchema = z.enum(addonIds);
 
 function clampSeats(plan: PlanId, seats: number) {
