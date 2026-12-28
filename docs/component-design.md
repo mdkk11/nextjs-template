@@ -36,22 +36,22 @@ UIの責務や状態、操作を独立して説明できる場合にコンポー
 
 ファイルの長さは設計を見直すきっかけになりますが、行数だけで分割を決めることはありません。
 
-大きなコンポーネントの中に`renderForm()`や`renderList()`のような関数を増やしても、同じコンポーネントが状態と処理をすべて管理していれば、責務は分かれていません。
+大きなコンポーネントの中に`renderUsage()`や`renderEstimate()`のような関数を増やしても、同じコンポーネントが状態と処理をすべて管理していれば、責務は分かれていません。
 
 ```tsx
-function TaskDemo() {
-  function renderForm() {
+function PricingCalculator() {
+  function renderUsage() {
     // ...
   }
 
-  function renderList() {
+  function renderEstimate() {
     // ...
   }
 
   return (
     <>
-      {renderForm()}
-      {renderList()}
+      {renderUsage()}
+      {renderEstimate()}
     </>
   );
 }
@@ -60,11 +60,11 @@ function TaskDemo() {
 UIに独立した責務があるなら、そのUIをコンポーネントとして切り出します。
 
 ```tsx
-function TaskDemo() {
+function PricingCalculator() {
   return (
     <>
-      <TaskForm />
-      <TaskList />
+      <UsageControls />
+      <EstimatePanel />
     </>
   );
 }
@@ -76,20 +76,18 @@ function TaskDemo() {
 
 同じ情報を複数の状態に持たせません。
 
-例えば一覧データとは別に選択中のオブジェクト全体を保持すると、同じデータが2か所に存在します。
+例えば、料金シミュレーターで構成と見積もりを別々の状態として保持すると、構成を変更するたびに見積もりも更新する必要があります。
 
 ```ts
-const [tasks, setTasks] = useState<Task[]>([]);
-const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
+const [config, setConfig] = useState(initialConfiguration);
+const [price, setPrice] = useState(calculatePrice(initialConfiguration));
 ```
 
-選択した項目を識別できれば十分な場合は、IDだけを保持し、該当する項目を元の一覧から取得します。
+構成を状態として保持し、料金は描画時に計算します。
 
 ```ts
-const [tasks, setTasks] = useState<Task[]>([]);
-const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-
-const pendingDeleteTask = tasks.find((task) => task.id === pendingDeleteId) ?? null;
+const [config, setConfig] = useState(initialConfiguration);
+const price = calculatePrice(config);
 ```
 
 別の状態や`props`から計算できる値は、原則として新しい状態にしません。同じ情報の管理元を増やさず、状態を同期する必要がない設計にします。
@@ -132,9 +130,11 @@ delete error
 
 配置と共有層の依存方向は[Architecture](./architecture.md)を参照してください。
 
-## Task機能の例
+## 料金シミュレーターの例
 
-Task機能では、`TaskDemo`がTask配列と削除対象のIDを管理します。フォーム、一覧の1行、削除ダイアログは、それぞれの操作に必要な状態とエラーを持ちます。
+`PricingCalculator` は有効な構成を管理します。入力中の文字列を保持し、人数が不正なときに親に知らせるのは `UsageControls` です。親は直前の有効な構成を維持し、URLの共有と見積もりの発行を止めます。
+
+`EstimatePanel` は見積もりの発行状況を管理します。遅れて届いた応答で次の見積もりを上書きしないように、ダイアログを閉じたときにリクエストを中止します。
 
 ## 判断するときの目安
 
