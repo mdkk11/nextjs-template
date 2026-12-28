@@ -7,27 +7,24 @@ import { UsersIcon } from "@/components/icons/users-icon";
 import { Button } from "@/components/ui/button/button";
 import { Input } from "@/components/ui/input/input";
 
-import type { PricingConfiguration } from "../model/configuration";
+import { parseSeatInput, type PricingConfiguration } from "../model/configuration";
 import { plans, storageStepGb, storageStepCents } from "../model/plans";
 import { monthlyRate } from "./format";
 
 type Props = {
   config: PricingConfiguration;
-  onSeatsChange: (value: number | null) => void;
+  invalid: boolean;
+  onSeatsChange: (value: PricingConfiguration | null) => void;
   onStorageChange: (gb: number) => void;
 };
 
-export function UsageControls({ config, onSeatsChange, onStorageChange }: Props) {
+export function UsageControls({ config, invalid, onSeatsChange, onStorageChange }: Props) {
   const { seats, storageGb } = config;
   const { maxSeats, includedGb, maxGb } = plans[config.plan];
   const [draft, setDraft] = useState(String(seats));
-  function validSeatCount(value: string) {
-    return /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= maxSeats;
-  }
-  const valid = validSeatCount(draft);
   function edit(text: string) {
     setDraft(text);
-    onSeatsChange(validSeatCount(text) ? Number(text) : null);
+    onSeatsChange(parseSeatInput(config, text));
   }
   const fixed = maxGb === includedGb;
   const percent = fixed ? 0 : (100 * (storageGb - includedGb)) / (maxGb - includedGb);
@@ -51,7 +48,7 @@ export function UsageControls({ config, onSeatsChange, onStorageChange }: Props)
             className="size-10 p-0"
             variant="ghost"
             aria-label="Remove seat"
-            disabled={maxSeats === 1 || (valid && seats === 1)}
+            disabled={maxSeats === 1 || (!invalid && seats === 1)}
             onClick={() => edit(String(Math.max(1, seats - 1)))}
           >
             <MinusIcon size={16} />
@@ -63,20 +60,20 @@ export function UsageControls({ config, onSeatsChange, onStorageChange }: Props)
             value={draft}
             onChange={(event) => edit(event.target.value)}
             disabled={maxSeats === 1}
-            aria-invalid={!valid}
-            aria-describedby={!valid ? "seat-error" : undefined}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? "seat-error" : undefined}
           />
           <Button
             className="size-10 p-0"
             variant="ghost"
             aria-label="Add seat"
-            disabled={maxSeats === 1 || (valid && seats === maxSeats)}
+            disabled={maxSeats === 1 || (!invalid && seats === maxSeats)}
             onClick={() => edit(String(Math.min(maxSeats, seats + 1)))}
           >
             <PlusIcon size={16} />
           </Button>
         </div>
-        {!valid && (
+        {invalid && (
           <p role="alert" className="w-full text-sm text-red-700" id="seat-error">
             Enter a whole number from 1 to {maxSeats}.
           </p>

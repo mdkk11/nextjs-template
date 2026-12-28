@@ -7,6 +7,16 @@ export const PlanSchema = z.enum(planIds);
 export const BillingSchema = z.enum(["monthly", "yearly"]);
 export const AddonSchema = z.enum(addonIds);
 
+function clampSeats(plan: PlanId, seats: number) {
+  return Math.max(1, Math.min(seats, plans[plan].maxSeats));
+}
+
+function alignStorage(plan: PlanId, storageGb: number) {
+  const { includedGb, maxGb } = plans[plan];
+  const steps = Math.round((storageGb - includedGb) / storageStepGb);
+  return Math.max(includedGb, Math.min(includedGb + steps * storageStepGb, maxGb));
+}
+
 export const ConfigurationSchema = z
   .strictObject({
     plan: PlanSchema,
@@ -16,14 +26,11 @@ export const ConfigurationSchema = z
     addons: z.array(AddonSchema).readonly(),
   })
   .refine(({ plan, seats, storageGb, addons }) => {
-    const { maxSeats, includedGb, maxGb, offers } = plans[plan];
     return (
-      seats <= maxSeats &&
-      storageGb >= includedGb &&
-      storageGb <= maxGb &&
-      (storageGb - includedGb) % storageStepGb === 0 &&
+      seats === clampSeats(plan, seats) &&
+      storageGb === alignStorage(plan, storageGb) &&
       new Set(addons).size === addons.length &&
-      addons.every((id) => offers[id].kind === "paid")
+      addons.every((id) => plans[plan].offers[id].kind === "paid")
     );
   })
   .readonly()
@@ -42,14 +49,21 @@ export const initialConfiguration = ConfigurationSchema.parse({
 
 // Only plan changes and URL restoration may adjust out-of-range values.
 export function normalizeConfiguration(input: Draft) {
-  const { maxSeats, includedGb, maxGb, offers } = plans[input.plan];
-  const steps = Math.round((input.storageGb - includedGb) / storageStepGb);
+  const { plan } = input;
   return ConfigurationSchema.parse({
     ...input,
-    seats: Math.max(1, Math.min(input.seats, maxSeats)),
-    storageGb: Math.max(includedGb, Math.min(includedGb + steps * storageStepGb, maxGb)),
-    addons: addonIds.filter((id) => input.addons.includes(id) && offers[id].kind === "paid"),
+    seats: clampSeats(plan, input.seats),
+    storageGb: alignStorage(plan, input.storageGb),
+    addons: addonIds.filter(
+      (id) => input.addons.includes(id) && plans[plan].offers[id].kind === "paid",
+    ),
   });
+}
+
+export function parseSeatInput(current: PricingConfiguration, text: string) {
+  if (!/^\d+$/.test(text)) return null;
+  const result = ConfigurationSchema.safeParse({ ...current, seats: Number(text) });
+  return result.success ? result.data : null;
 }
 
 export function changePlan(current: PricingConfiguration, plan: PlanId) {

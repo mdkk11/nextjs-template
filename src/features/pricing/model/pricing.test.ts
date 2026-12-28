@@ -6,6 +6,7 @@ import {
   ConfigurationSchema,
   initialConfiguration,
   normalizeConfiguration,
+  parseSeatInput,
 } from "./configuration";
 import { pricingQuery, restorePricing } from "./pricing-url";
 import { CentsSchema, SeatCountSchema, StorageGbSchema } from "./units";
@@ -53,6 +54,14 @@ describe("Pricing", () => {
     { seats: 0 },
   ])("rejects invalid configurations %j", (change) => {
     expect(ConfigurationSchema.safeParse({ ...pro, ...change }).success).toBe(false);
+  });
+  it("rejects invalid seat edits without normalizing them or changing the last valid settings", () => {
+    for (const text of ["", "0", "21", "-1", "2.5", "1e1", " 2"]) {
+      expect(parseSeatInput(initialConfiguration, text)).toBeNull();
+    }
+    expect(parseSeatInput(initialConfiguration, "20")?.seats).toBe(20);
+    expect(parseSeatInput(changePlan(initialConfiguration, "business"), "21")?.seats).toBe(21);
+    expect(initialConfiguration.seats).toBe(5);
   });
   it("removes paid selections permanently when switching plans", () => {
     const current = ConfigurationSchema.parse(pro);

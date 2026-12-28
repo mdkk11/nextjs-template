@@ -131,9 +131,10 @@ export function PricingCalculator({
             <UsageControls
               key={config.plan + revision}
               config={config}
-              onSeatsChange={(seats) => {
-                setInvalid(seats === null);
-                if (seats !== null) update(ConfigurationSchema.parse({ ...config, seats }));
+              invalid={invalid}
+              onSeatsChange={(next) => {
+                setInvalid(next === null);
+                if (next !== null) update(next);
               }}
               onStorageChange={(storageGb) =>
                 update(ConfigurationSchema.parse({ ...config, storageGb }))
