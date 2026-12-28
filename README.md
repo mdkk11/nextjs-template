@@ -27,6 +27,18 @@ pnpm dev
 
 開発サーバーは`http://localhost:3000`で起動します。
 
+## 料金シミュレーター
+
+トップページから `/example` を開くと、人数や容量の変更に応じて料金の内訳が変わります。Proで12人、500 GB、Analyticsありを選ぶと月額290ドルです。年払いでは合計2,784ドル、年間の節約額は696ドルです。
+
+「Share link」で共有できるのは選んだ構成だけです。「Generate estimate」を押すとサーバーが金額を再計算します。見積もりは保存されません。テスト方法は[Testing](docs/testing.md)を参照してください。
+
+### サンプルの取り外し
+
+1. `src/app/page.tsx` からサンプルの紹介とリンクを削除し、`src/app/example/`、`src/app/api/estimates/`、`src/features/pricing/`、`e2e/pricing.spec.ts` を削除します。
+2. `pnpm knip` で未使用のアイコンを調べ、ほかの画面で使っていないものを削除します。ほかに利用箇所がなければ `pnpm remove -D @tanstack/oracles fast-check` を実行します。Lucideのアイコンをすべて削除した場合は `pnpm remove lucide-react` も実行してください。
+3. 削除したテストやStoryの代わりに、新しいアプリケーションのテストとStoryを用意します。文書も更新し、`pnpm verify` と `pnpm test:e2e` で確認します。
+
 ## Env
 
 環境変数は`src/lib/env.ts`で検証し、アプリケーションコードでは`process.env`を直接参照せず、検証済みの`env`を使います。
