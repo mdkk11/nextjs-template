@@ -150,3 +150,36 @@ test("restores edited settings after navigating home via Next links", async ({ p
   await expect(seats).toHaveValue("13");
   await expect(page).toHaveURL(edited.replace("seats=12", "seats=13"));
 });
+
+test("rejects a contradictory estimate and allows retrying the same settings", async ({ page }) => {
+  await page.route(
+    "**/api/estimates",
+    async (route) => {
+      await route.fulfill({
+        json: {
+          config: { plan: "pro", billing: "monthly", seats: 5, storageGb: 100, addons: [] },
+          currency: "USD",
+          price: {
+            seatsCents: 10000,
+            storageCents: 0,
+            addonsCents: 0,
+            monthlyCents: 10000,
+            discountCents: 0,
+            totalCents: 1,
+          },
+        },
+      });
+    },
+    { times: 1 },
+  );
+  await page.goto("/example");
+  await expect(page).toHaveURL(/seats=5/);
+  const summary = await showBreakdown(page);
+  await summary.getByRole("button", { name: "Generate estimate" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("unexpected response");
+  await expect(dialog.getByText("$0.01")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await expect(dialog.getByText("Estimate generated")).toBeVisible();
+  await expect(dialog.getByText("$100", { exact: true }).first()).toBeVisible();
+});

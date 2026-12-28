@@ -69,3 +69,14 @@ export function parseSeatInput(current: PricingConfiguration, text: string) {
 export function changePlan(current: PricingConfiguration, plan: PlanId) {
   return normalizeConfiguration({ ...current, plan, addons: [...current.addons] });
 }
+
+export function sameConfiguration(a: PricingConfiguration, b: PricingConfiguration) {
+  return (
+    a.plan === b.plan &&
+    a.billing === b.billing &&
+    a.seats === b.seats &&
+    a.storageGb === b.storageGb &&
+    a.addons.length === b.addons.length &&
+    a.addons.every((id) => b.addons.includes(id))
+  );
+}

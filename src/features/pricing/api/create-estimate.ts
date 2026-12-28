@@ -1,6 +1,5 @@
 import type { PricingConfiguration } from "../model/configuration";
-import { pricingQuery } from "../model/pricing-url";
-import { EstimateErrorSchema, EstimateSchema, type Estimate } from "../schema";
+import { EstimateErrorSchema, estimateSchemaFor, type Estimate } from "../schema";
 
 export type EstimateResult =
   | { kind: "success"; estimate: Estimate }
@@ -34,8 +33,7 @@ export async function createEstimate(
       reason: response.status === 400 && error.success ? "invalid" : "response",
     };
   }
-  const result = EstimateSchema.safeParse(body);
-  if (!result.success || pricingQuery(result.data.config) !== pricingQuery(config))
-    return { kind: "error", reason: "response" };
+  const result = estimateSchemaFor(config).safeParse(body);
+  if (!result.success) return { kind: "error", reason: "response" };
   return { kind: "success", estimate: result.data };
 }
