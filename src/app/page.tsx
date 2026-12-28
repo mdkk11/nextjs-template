@@ -8,13 +8,14 @@ export default function HomePage() {
       </p>
       <h1 className="text-4xl font-semibold tracking-tight">A small, strict Next.js foundation.</h1>
       <p className="max-w-xl text-lg text-muted-foreground">
-        This starter keeps the dependency surface small and the UI boundaries explicit.
+        This starter keeps dependencies small and UI boundaries explicit. Try changing team size,
+        sharing a plan and generating an estimate.
       </p>
       <Link
         className="w-fit text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         href="/example"
       >
-        View example
+        Try the pricing calculator
       </Link>
     </main>
   );

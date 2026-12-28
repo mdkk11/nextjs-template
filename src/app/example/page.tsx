@@ -1,9 +1,13 @@
-import { TaskDemo } from "@/features/task/components/task-demo";
+import { PricingPage } from "@/features/pricing/components/pricing-calculator";
+import { restorePricing } from "@/features/pricing/model/pricing-url";
 
-export default function ExamplePage() {
-  return (
-    <main className="flex min-h-screen items-start justify-center px-4 py-12 sm:px-6 sm:py-20">
-      <TaskDemo />
-    </main>
-  );
+export const metadata = { title: "Pricing calculator · Frontend Template" };
+
+export default async function ExamplePage({ searchParams }: PageProps<"/example">) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(await searchParams)) {
+    if (Array.isArray(value)) for (const item of value) params.append(key, item);
+    else if (value !== undefined) params.append(key, value);
+  }
+  return <PricingPage initial={restorePricing(params.toString())} />;
 }

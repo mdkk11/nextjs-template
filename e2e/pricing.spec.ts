@@ -1,0 +1,125 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function showBreakdown(page: Page) {
+  const mobile = page.getByRole("button", { name: "View breakdown" });
+  if (await mobile.isVisible()) {
+    await mobile.click();
+    return page.getByRole("dialog");
+  }
+  return page.getByRole("complementary");
+}
+
+test("configures, shares and generates the same annual estimate", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try the pricing calculator" }).click();
+  await expect(page).toHaveURL(/seats=5/);
+  const input = page.getByRole("textbox", { name: "Team size" });
+  await input.fill("12");
+  const slider = page.getByRole("slider", { name: "Storage" });
+  await slider.fill("400");
+  await slider.press("ArrowRight");
+  await page.getByRole("checkbox", { name: "Analytics" }).check();
+  await expect(page.getByText("$290", { exact: true }).first()).toBeAttached();
+  await page.getByRole("button", { name: /Yearly/ }).click();
+  await page.getByRole("button", { name: "Share link" }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toBe(page.url());
+  expect(url).toContain("/example?plan=pro&billing=yearly&seats=12&storage=500&addons=analytics");
+  await page.goto(url);
+  await expect(input).toHaveValue("12");
+  await expect(slider).toHaveValue("500");
+  await expect(page.getByRole("checkbox", { name: "Analytics" })).toBeChecked();
+  const summary = await showBreakdown(page);
+  await expect(summary.getByText("$2,784", { exact: true })).toBeVisible();
+  await expect(summary.getByText("−$696")).toBeVisible();
+  await expect(summary.getByText("$232 / month equivalent")).toBeVisible();
+  const result = page.waitForResponse((response) => response.url().endsWith("/api/estimates"));
+  await summary.getByRole("button", { name: "Generate estimate" }).click();
+  expect((await result).status()).toBe(200);
+  const dialog = page.getByRole("dialog", { name: "Estimate generated" });
+  await expect(dialog.getByText("$2,784")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(
+    page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).resolves.toBe(true);
+});
+
+test("corrects shared values, preserves invalid input and restores browser history", async ({
+  page,
+}) => {
+  await page.goto("/example?plan=pro&seats=30&storage=50&addons=audit");
+  await expect(page.getByText(/adjusted the shared settings/)).toBeVisible();
+  await expect(page).toHaveURL(/seats=20&storage=100$/);
+  const input = page.getByRole("textbox", { name: "Team size" });
+  await input.fill("21");
+  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Share link" })).toBeDisabled();
+  await expect(page).toHaveURL(/seats=20/);
+  await input.fill("9");
+  await expect(page).toHaveURL(/seats=9/);
+  await page.goto("/example?plan=business&seats=80&storage=500");
+  await expect(input).toHaveValue("80");
+  await page.goBack();
+  await expect(input).toHaveValue("9");
+  await page.goForward();
+  await expect(input).toHaveValue("80");
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(input).toHaveValue("5");
+});
+
+test("rejects malformed requests and client-supplied amounts", async ({ request }) => {
+  const valid = {
+    plan: "pro",
+    seats: 12,
+    storageGb: 500,
+    billing: "yearly",
+    addons: ["analytics"],
+  };
+  const invalidRequests = [
+    "{",
+    { ...valid, totalCents: 1 },
+    { ...valid, seats: 21 },
+    { ...valid, seats: "12" },
+    { ...valid, addons: ["audit"] },
+  ];
+  await Promise.all(
+    invalidRequests.map(async (data) => {
+      const response = await request.post("/api/estimates", { data });
+      expect(response.status()).toBe(400);
+      expect(await response.json()).toEqual({ error: "invalid_configuration" });
+    }),
+  );
+});
+
+test("ignores a late response after closing and recovers from malformed JSON", async ({ page }) => {
+  let attempt = 0;
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  await page.route("**/api/estimates", async (route) => {
+    attempt += 1;
+    if (attempt === 1) await gate;
+    if (attempt === 2) {
+      await route.fulfill({ json: { totalCents: 0 } });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto("/example");
+  await expect(page).toHaveURL(/seats=5/);
+  const summary = await showBreakdown(page);
+  await summary.getByRole("button", { name: "Generate estimate" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Generating estimate…")).toBeVisible();
+  await expect.poll(() => attempt).toBe(1);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Add seat" }).click();
+  const next = await showBreakdown(page);
+  await next.getByRole("button", { name: "Generate estimate" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("unexpected response");
+  release();
+  await dialog.getByRole("button", { name: "Try again" }).click();
+  await expect(dialog.getByText("Estimate generated")).toBeVisible();
+  await expect(dialog.getByText("$120", { exact: true }).first()).toBeVisible();
+});
