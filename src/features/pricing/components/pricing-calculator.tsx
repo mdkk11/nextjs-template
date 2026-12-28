@@ -33,9 +33,10 @@ type Props = {
   initial?: ReturnType<typeof restorePricing>;
   request?: typeof createEstimate;
   copy?: (url: string) => Promise<void>;
-  onChange?: (config: PricingConfiguration) => void;
+  syncUrl?: boolean;
 };
 
+const adjustmentNotice = "We adjusted the shared settings to fit the available plans.";
 const defaultEntry = { config: initialConfiguration, adjusted: false };
 function copyLink(url: string) {
   return navigator.clipboard.writeText(url);
@@ -45,21 +46,35 @@ export function PricingCalculator({
   initial = defaultEntry,
   request = createEstimate,
   copy = copyLink,
-  onChange,
+  syncUrl = false,
 }: Props) {
   const [config, setConfig] = useState(initial.config);
-  const [notice, setNotice] = useState(
-    initial.adjusted ? "We adjusted the shared settings to fit the available plans." : "",
-  );
+  const [notice, setNotice] = useState(initial.adjusted ? adjustmentNotice : "");
   const [invalid, setInvalid] = useState(false);
   const [revision, setRevision] = useState(0);
   const query = pricingQuery(config);
   const price = calculatePrice(config);
 
+  useEffect(() => {
+    if (!syncUrl) return undefined;
+    function restore() {
+      const restored = restorePricing(window.location.search);
+      setConfig(restored.config);
+      setNotice(restored.adjusted ? adjustmentNotice : "");
+      setInvalid(false);
+      setRevision((n) => n + 1);
+      replaceQuery(restored.config);
+    }
+    // A cached route can remount with older server props after browser navigation.
+    if (window.location.search.slice(1) !== pricingQuery(initial.config)) restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [initial, syncUrl]);
+
   function update(next: PricingConfiguration, message = "") {
     setConfig(next);
     setNotice(message);
-    onChange?.(next);
+    if (syncUrl) replaceQuery(next);
   }
   function selectPlan(plan: PlanId) {
     const next = changePlan(config, plan);
@@ -145,18 +160,4 @@ export function PricingCalculator({
       </main>
     </div>
   );
-}
-
-export function PricingPage({ initial }: { initial: ReturnType<typeof restorePricing> }) {
-  const [entry, setEntry] = useState({ initial, revision: 0 });
-  useEffect(() => {
-    replaceQuery(entry.initial.config);
-    function restore() {
-      const restored = restorePricing(window.location.search);
-      setEntry((previous) => ({ initial: restored, revision: previous.revision + 1 }));
-    }
-    window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
-  }, [entry]);
-  return <PricingCalculator key={entry.revision} initial={entry.initial} onChange={replaceQuery} />;
 }

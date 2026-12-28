@@ -1,4 +1,4 @@
-import { PricingPage } from "@/features/pricing/components/pricing-calculator";
+import { PricingCalculator } from "@/features/pricing/components/pricing-calculator";
 import { restorePricing } from "@/features/pricing/model/pricing-url";
 
 export const metadata = { title: "Pricing calculator · Frontend Template" };
@@ -9,5 +9,5 @@ export default async function ExamplePage({ searchParams }: PageProps<"/example"
     if (Array.isArray(value)) for (const item of value) params.append(key, item);
     else if (value !== undefined) params.append(key, value);
   }
-  return <PricingPage initial={restorePricing(params.toString())} />;
+  return <PricingCalculator syncUrl initial={restorePricing(params.toString())} />;
 }

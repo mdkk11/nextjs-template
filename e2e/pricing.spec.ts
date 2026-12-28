@@ -123,3 +123,30 @@ test("ignores a late response after closing and recovers from malformed JSON", a
   await expect(dialog.getByText("Estimate generated")).toBeVisible();
   await expect(dialog.getByText("$120", { exact: true }).first()).toBeVisible();
 });
+
+test("restores edited settings after navigating home via Next links", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try the pricing calculator" }).click();
+  await expect(page).toHaveURL(/seats=5/);
+  const seats = page.getByRole("textbox", { name: "Team size" });
+  await seats.fill("12");
+  const yearly = page.getByRole("button", { name: /Yearly/ });
+  await yearly.click();
+  const analytics = page.getByRole("checkbox", { name: "Analytics" });
+  await analytics.check();
+  const edited = "/example?plan=pro&billing=yearly&seats=12&storage=100&addons=analytics";
+  await expect(page).toHaveURL(edited);
+  await page.getByRole("link", { name: /Home|Frontend Template/ }).click();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(seats).toHaveValue("12");
+  await expect(yearly).toHaveAttribute("aria-pressed", "true");
+  await expect(analytics).toBeChecked();
+  await expect(page).toHaveURL(edited);
+  await seats.fill("13");
+  await page.goForward();
+  await expect(page).toHaveURL("/");
+  await page.goBack();
+  await expect(seats).toHaveValue("13");
+  await expect(page).toHaveURL(edited.replace("seats=12", "seats=13"));
+});
