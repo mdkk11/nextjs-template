@@ -54,6 +54,35 @@ test("configures, shares and generates the same annual estimate", async ({
   ).resolves.toBe(true);
 });
 
+for (const { name, plan, seats, storageGb, total } of [
+  { name: "Business", plan: "business", seats: 5, storageGb: 500, total: "$245" },
+  { name: "Starter", plan: "starter", seats: 1, storageGb: 5, total: "$0" },
+]) {
+  test(`generates a monthly estimate after switching from Pro to ${name}`, async ({ page }) => {
+    await page.goto("/example");
+    await expect(page).toHaveURL(/plan=pro&billing=monthly&seats=5&storage=100$/);
+    await page.getByRole("checkbox", { name: "Analytics" }).check();
+    await page.getByRole("group", { name: "Plan" }).getByText(name, { exact: true }).click();
+    await expect(page.getByRole("radio", { name })).toBeChecked();
+
+    const summary = await showBreakdown(page);
+    const result = page.waitForResponse("**/api/estimates");
+    await summary.getByRole("button", { name: "Generate estimate" }).click();
+    const response = await result;
+    expect(response.status()).toBe(200);
+    expect(response.request().postDataJSON()).toEqual({
+      plan,
+      billing: "monthly",
+      seats,
+      storageGb,
+      addons: [],
+    });
+    const amount = page.getByRole("dialog", { name: "Estimate generated" }).getByRole("strong");
+    await expect(amount).toHaveText(total);
+    await expect(amount).toBeVisible();
+  });
+}
+
 test("corrects shared values, preserves invalid input and restores browser history", async ({
   page,
 }) => {
