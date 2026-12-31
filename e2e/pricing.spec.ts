@@ -83,6 +83,33 @@ for (const { name, plan, seats, storageGb, total } of [
   });
 }
 
+test("shows the server total when it differs from the local preview", async ({ page }) => {
+  await page.route("**/api/estimates", async (route) => {
+    await route.fulfill({
+      json: {
+        config: { plan: "pro", billing: "monthly", seats: 5, storageGb: 100, addons: [] },
+        currency: "USD",
+        price: {
+          seatsCents: 10500,
+          storageCents: 0,
+          addonsCents: 0,
+          monthlyCents: 10500,
+          discountCents: 0,
+          totalCents: 10500,
+        },
+      },
+    });
+  });
+  await page.goto("/example");
+  await expect(page).toHaveURL(/seats=5/);
+  const summary = await showBreakdown(page);
+  await expect(summary.getByRole("strong")).toHaveText("$100");
+  await summary.getByRole("button", { name: "Generate estimate" }).click();
+  const amount = page.getByRole("dialog", { name: "Estimate generated" }).getByRole("strong");
+  await expect(amount).toHaveText("$105");
+  await expect(amount).toBeVisible();
+});
+
 test("corrects shared values, preserves invalid input and restores browser history", async ({
   page,
 }) => {
