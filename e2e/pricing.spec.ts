@@ -9,7 +9,11 @@ async function showBreakdown(page: Page) {
   return page.getByRole("complementary");
 }
 
-test("configures, shares and generates the same annual estimate", async ({ page, context }) => {
+test("configures, shares and generates the same annual estimate", async ({
+  page,
+  context,
+  isMobile,
+}) => {
   await context.grantPermissions(["clipboard-write", "clipboard-read"]);
   await page.goto("/");
   await page.getByRole("link", { name: "Try the pricing calculator" }).click();
@@ -20,7 +24,10 @@ test("configures, shares and generates the same annual estimate", async ({ page,
   await slider.fill("400");
   await slider.press("ArrowRight");
   await page.getByRole("checkbox", { name: "Analytics" }).check();
-  await expect(page.getByText("$290", { exact: true }).first()).toBeAttached();
+  const monthlyTotal = page.getByRole("main").getByRole("strong");
+  await expect(monthlyTotal).toBeVisible();
+  await expect(monthlyTotal).toHaveText("$290");
+  if (isMobile) await expect(monthlyTotal).toBeInViewport();
   await page.getByRole("button", { name: /Yearly/ }).click();
   await page.getByRole("button", { name: "Share link" }).click();
   await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
@@ -45,6 +52,62 @@ test("configures, shares and generates the same annual estimate", async ({ page,
   await expect(
     page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).resolves.toBe(true);
+});
+
+for (const { name, plan, seats, storageGb, total } of [
+  { name: "Business", plan: "business", seats: 5, storageGb: 500, total: "$245" },
+  { name: "Starter", plan: "starter", seats: 1, storageGb: 5, total: "$0" },
+]) {
+  test(`generates a monthly estimate after switching from Pro to ${name}`, async ({ page }) => {
+    await page.goto("/example");
+    await expect(page).toHaveURL(/plan=pro&billing=monthly&seats=5&storage=100$/);
+    await page.getByRole("checkbox", { name: "Analytics" }).check();
+    await page.getByRole("group", { name: "Plan" }).getByText(name, { exact: true }).click();
+    await expect(page.getByRole("radio", { name })).toBeChecked();
+
+    const summary = await showBreakdown(page);
+    const result = page.waitForResponse("**/api/estimates");
+    await summary.getByRole("button", { name: "Generate estimate" }).click();
+    const response = await result;
+    expect(response.status()).toBe(200);
+    expect(response.request().postDataJSON()).toEqual({
+      plan,
+      billing: "monthly",
+      seats,
+      storageGb,
+      addons: [],
+    });
+    const amount = page.getByRole("dialog", { name: "Estimate generated" }).getByRole("strong");
+    await expect(amount).toHaveText(total);
+    await expect(amount).toBeVisible();
+  });
+}
+
+test("shows the server total when it differs from the local preview", async ({ page }) => {
+  await page.route("**/api/estimates", async (route) => {
+    await route.fulfill({
+      json: {
+        config: { plan: "pro", billing: "monthly", seats: 5, storageGb: 100, addons: [] },
+        currency: "USD",
+        price: {
+          seatsCents: 10500,
+          storageCents: 0,
+          addonsCents: 0,
+          monthlyCents: 10500,
+          discountCents: 0,
+          totalCents: 10500,
+        },
+      },
+    });
+  });
+  await page.goto("/example");
+  await expect(page).toHaveURL(/seats=5/);
+  const summary = await showBreakdown(page);
+  await expect(summary.getByRole("strong")).toHaveText("$100");
+  await summary.getByRole("button", { name: "Generate estimate" }).click();
+  const amount = page.getByRole("dialog", { name: "Estimate generated" }).getByRole("strong");
+  await expect(amount).toHaveText("$105");
+  await expect(amount).toBeVisible();
 });
 
 test("corrects shared values, preserves invalid input and restores browser history", async ({
