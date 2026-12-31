@@ -9,7 +9,11 @@ async function showBreakdown(page: Page) {
   return page.getByRole("complementary");
 }
 
-test("configures, shares and generates the same annual estimate", async ({ page, context }) => {
+test("configures, shares and generates the same annual estimate", async ({
+  page,
+  context,
+  isMobile,
+}) => {
   await context.grantPermissions(["clipboard-write", "clipboard-read"]);
   await page.goto("/");
   await page.getByRole("link", { name: "Try the pricing calculator" }).click();
@@ -20,7 +24,10 @@ test("configures, shares and generates the same annual estimate", async ({ page,
   await slider.fill("400");
   await slider.press("ArrowRight");
   await page.getByRole("checkbox", { name: "Analytics" }).check();
-  await expect(page.getByText("$290", { exact: true }).first()).toBeAttached();
+  const monthlyTotal = page.getByRole("main").getByRole("strong");
+  await expect(monthlyTotal).toBeVisible();
+  await expect(monthlyTotal).toHaveText("$290");
+  if (isMobile) await expect(monthlyTotal).toBeInViewport();
   await page.getByRole("button", { name: /Yearly/ }).click();
   await page.getByRole("button", { name: "Share link" }).click();
   await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
